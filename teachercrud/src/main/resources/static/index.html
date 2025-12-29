@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teacher Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="card">
+    <h2>Teacher Management</h2>
+
+    <input type="hidden" id="teacherId">
+
+    <input type="text" id="name" placeholder="Teacher Name">
+    <input type="text" id="subject" placeholder="Subject">
+
+    <button onclick="saveTeacher()">Save Teacher</button>
+
+    <hr>
+
+    <h3>Teachers List</h3>
+    <ul id="teacherList"></ul>
+</div>
+
+<script>
+const API_URL = "http://localhost:9393/teachers";
+
+// Load teachers on page load
+window.onload = fetchTeachers;
+
+function fetchTeachers() {
+    fetch(API_URL)
+        .then(res => res.json())
+        .then(data => {
+            const list = document.getElementById("teacherList");
+            list.innerHTML = "";
+            data.forEach(t => {
+                list.innerHTML += `
+                    <li>
+                        ${t.name} - ${t.subject}
+                        <button onclick="editTeacher(${t.id}, '${t.name}', '${t.subject}')">Edit</button>
+                        <button onclick="deleteTeacher(${t.id})">Delete</button>
+                    </li>`;
+            });
+        })
+        .catch(err => console.error(err));
+}
+
+function saveTeacher() {
+    const id = document.getElementById("teacherId").value;
+    const name = document.getElementById("name").value;
+    const subject = document.getElementById("subject").value;
+
+    const method = id ? "PUT" : "POST";
+    const url = id ? `${API_URL}/${id}` : API_URL;
+
+    fetch(url, {
+        method: method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, subject })
+    })
+    .then(() => {
+        resetForm();
+        fetchTeachers();
+    })
+    .catch(err => console.error(err));
+}
+
+function editTeacher(id, name, subject) {
+    document.getElementById("teacherId").value = id;
+    document.getElementById("name").value = name;
+    document.getElementById("subject").value = subject;
+}
+
+function deleteTeacher(id) {
+    fetch(`${API_URL}/${id}`, { method: "DELETE" })
+        .then(() => fetchTeachers())
+        .catch(err => console.error(err));
+}
+
+function resetForm() {
+    document.getElementById("teacherId").value = "";
+    document.getElementById("name").value = "";
+    document.getElementById("subject").value = "";
+}
+</script>
+
+</body>
+</html>
